@@ -5,33 +5,22 @@ import { OMAN_GOVERNORATES, getWilayatsForGovernorate } from "@/lib/data/oman-lo
 import { LAND_COUNTRY_OPTIONS, LAND_COUNTRY_OTHER } from "@/lib/data/countries";
 import { LAND_LOCATION_TYPE_LABELS } from "@/lib/labels";
 import { getLandReferenceFieldLabels } from "@/lib/lands/location";
+import {
+  initialLandLocationValues,
+  type LandLocationValues,
+} from "@/lib/lands/location-values";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export type LandLocationValues = {
-  locationType: "OMAN" | "INTERNATIONAL";
-  governorate: string;
-  wilayat: string;
-  country: string;
-  countryOther: string;
-  region: string;
-  city: string;
-  village: string;
-};
-
 type LandLocationFieldsProps = {
   values: LandLocationValues;
   onChange: (next: LandLocationValues) => void;
-  villageDefaultValue?: string;
-  referenceDefaults?: { krooki?: string; mulkia?: string };
 };
 
 export function LandLocationFields({
   values,
   onChange,
-  villageDefaultValue,
-  referenceDefaults,
 }: LandLocationFieldsProps) {
   const isInternational = values.locationType === "INTERNATIONAL";
   const wilayats = useMemo(
@@ -182,7 +171,12 @@ export function LandLocationFields({
           </div>
           <div className="space-y-2">
             <Label htmlFor="village">Village / Area</Label>
-            <Input id="village" name="village" defaultValue={villageDefaultValue} />
+            <Input
+              id="village"
+              name="village"
+              value={values.village}
+              onChange={(e) => onChange({ ...values, village: e.target.value })}
+            />
           </div>
           <input type="hidden" name="country" value="Oman" />
           <input type="hidden" name="countryOther" value="" />
@@ -193,37 +187,24 @@ export function LandLocationFields({
 
       <div className="space-y-2">
         <Label htmlFor="krookiNumber">{refLabels.krooki}</Label>
-        <Input id="krookiNumber" name="krookiNumber" defaultValue={referenceDefaults?.krooki ?? ""} />
+        <Input
+          id="krookiNumber"
+          name="krookiNumber"
+          value={values.krookiNumber}
+          onChange={(e) => onChange({ ...values, krookiNumber: e.target.value })}
+        />
       </div>
       <div className="space-y-2">
         <Label htmlFor="mulkiaNumber">{refLabels.mulkia}</Label>
-        <Input id="mulkiaNumber" name="mulkiaNumber" defaultValue={referenceDefaults?.mulkia ?? ""} />
+        <Input
+          id="mulkiaNumber"
+          name="mulkiaNumber"
+          value={values.mulkiaNumber}
+          onChange={(e) => onChange({ ...values, mulkiaNumber: e.target.value })}
+        />
       </div>
     </>
   );
 }
 
-export function initialLandLocationValues(land?: {
-  locationType?: string | null;
-  country?: string | null;
-  governorate?: string | null;
-  wilayat?: string | null;
-  region?: string | null;
-  city?: string | null;
-  village?: string | null;
-}): LandLocationValues {
-  const locationType = land?.locationType === "INTERNATIONAL" ? "INTERNATIONAL" : "OMAN";
-  const country = land?.country ?? "Oman";
-  const isKnownCountry = LAND_COUNTRY_OPTIONS.includes(country as (typeof LAND_COUNTRY_OPTIONS)[number]);
-
-  return {
-    locationType,
-    governorate: land?.governorate ?? OMAN_GOVERNORATES[0],
-    wilayat: land?.wilayat ?? getWilayatsForGovernorate(land?.governorate ?? OMAN_GOVERNORATES[0])[0] ?? "",
-    country: locationType === "INTERNATIONAL" ? country : "Oman",
-    countryOther: locationType === "INTERNATIONAL" && !isKnownCountry ? country : "",
-    region: land?.region ?? "",
-    city: land?.city ?? "",
-    village: land?.village ?? "",
-  };
-}
+export { initialLandLocationValues, type LandLocationValues };

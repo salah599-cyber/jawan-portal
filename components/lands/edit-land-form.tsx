@@ -107,15 +107,7 @@ export function EditLandForm({ land, entities }: { land: LandRecord; entities: {
             <Input id="name" name="name" required defaultValue={land.name} />
           </div>
 
-          <LandLocationFields
-            values={locationValues}
-            onChange={setLocationValues}
-            villageDefaultValue={land.village ?? ""}
-            referenceDefaults={{
-              krooki: land.krookiNumber ?? "",
-              mulkia: land.mulkiaNumber ?? "",
-            }}
-          />
+          <LandLocationFields values={locationValues} onChange={setLocationValues} />
 
           <div className="space-y-2"><Label htmlFor="plotNumber">Plot Number</Label><Input id="plotNumber" name="plotNumber" defaultValue={land.plotNumber ?? ""} /></div>
           <div className="space-y-2">

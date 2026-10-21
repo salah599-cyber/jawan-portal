@@ -10,6 +10,8 @@ import { recordAssetValuation } from "@/lib/portfolio/valuations";
 import { canWrite, requireModuleAccess } from "@/lib/permissions/access";
 import { landEntityFilter } from "@/lib/permissions/scoped-queries";
 import type { AssetStatus, LandDocumentType, LandLocationType, LandSaleDocumentType } from "@/lib/generated/prisma/client";
+import { extractMulkiyaLandFields } from "@/lib/lands/mulkiya-extract";
+import type { MulkiyaLandFormValues } from "@/lib/lands/mulkiya-types";
 
 export type LandRegisteredHolderInput = {
   name: string;
@@ -349,6 +351,20 @@ export async function createLand(formData: FormData) {
   revalidatePath("/lands");
   revalidatePath("/assets");
   return land;
+}
+
+export async function extractLandFromMulkiya(formData: FormData): Promise<MulkiyaLandFormValues> {
+  const ctx = await requireModuleAccess("LANDS");
+  if (!canWrite(ctx, "LANDS")) {
+    throw new Error("You do not have permission to register land.");
+  }
+
+  const file = formData.get("mulkiyaFile");
+  if (!(file instanceof File) || file.size === 0) {
+    throw new Error("Select a mulkiya file to import.");
+  }
+
+  return extractMulkiyaLandFields(file);
 }
 
 export async function uploadLandDocuments(formData: FormData) {
