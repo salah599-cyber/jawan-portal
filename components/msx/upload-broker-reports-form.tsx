@@ -62,10 +62,11 @@ export function UploadBrokerReportsForm({
 
     formData.set("entityId", entityId);
     formData.set("brokerAccountId", brokerAccountId);
+    formData.set("market", "MSX");
 
     startTransition(async () => {
       try {
-        const response = await fetch("/api/portfolio/msx/import", {
+        const response = await fetch("/api/portfolio/import", {
           method: "POST",
           body: formData,
           credentials: "same-origin",

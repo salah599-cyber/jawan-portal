@@ -4,8 +4,6 @@ import { CreateLandForm } from "@/components/lands/create-land-form";
 import { listEntities } from "@/lib/data/entities";
 import { canWrite, requireModuleAccess } from "@/lib/permissions/access";
 
-export const maxDuration = 60;
-
 export default async function NewLandPage() {
   const ctx = await requireModuleAccess("LANDS");
   if (!canWrite(ctx, "LANDS")) forbidden();

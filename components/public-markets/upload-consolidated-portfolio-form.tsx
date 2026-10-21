@@ -116,7 +116,7 @@ export function UploadConsolidatedPortfolioForm({
 
     startTransition(async () => {
       try {
-        const response = await fetch("/api/portfolio/public-markets/import", {
+        const response = await fetch("/api/portfolio/import", {
           method: "POST",
           body: formData,
           credentials: "same-origin",

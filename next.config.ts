@@ -59,12 +59,7 @@ const nextConfig: NextConfig = {
     "xlsx",
   ],
   outputFileTracingIncludes: {
-    "/api/portfolio/msx/import": [
-      "./node_modules/pdf-parse/**/*",
-      "./node_modules/pdfjs-dist/**/*",
-      "./node_modules/@napi-rs/canvas/**/*",
-    ],
-    "/api/portfolio/public-markets/import": [
+    "/api/portfolio/import": [
       "./node_modules/pdf-parse/**/*",
       "./node_modules/pdfjs-dist/**/*",
       "./node_modules/@napi-rs/canvas/**/*",
@@ -86,7 +81,7 @@ const nextConfig: NextConfig = {
     "/cash": ["./lib/db/cash-management-schema-statements.ts"],
     "/cash/[id]": ["./lib/db/cash-management-schema-statements.ts"],
     "/cash/new": ["./lib/db/cash-management-schema-statements.ts"],
-    "/api/cron/sync-schema": [
+    "/api/cron/[job]": [
       "./lib/db/pe-schema.sql",
       "./lib/db/public-markets-schema.sql",
       "./lib/db/real-estate-schema.sql",
@@ -104,6 +99,11 @@ const nextConfig: NextConfig = {
       "./scripts/sync-users-schema.cjs",
       "./scripts/sync-precious-metals-schema.cjs",
       "./scripts/sync-loan-schema.cjs",
+      "./scripts/sync-exit-roi-schema.cjs",
+      "./scripts/sync-exit-settlement-schema.cjs",
+      "./scripts/sync-transfer-letters-schema.cjs",
+      "./scripts/sync-file-download-request-schema.cjs",
+      "./scripts/sync-assistant-schema.cjs",
     ],
   },
   experimental: {

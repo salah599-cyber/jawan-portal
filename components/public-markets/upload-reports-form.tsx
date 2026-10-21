@@ -91,7 +91,9 @@ export function UploadPublicMarketReportsForm({
         formData.append("files", file);
       }
 
-      const response = await fetch("/api/portfolio/public-markets/import/preview", {
+      formData.set("intent", "preview");
+
+      const response = await fetch("/api/portfolio/import", {
         method: "POST",
         body: formData,
         credentials: "same-origin",
@@ -125,7 +127,7 @@ export function UploadPublicMarketReportsForm({
       formData.set("overlapResolution", overlapResolution);
     }
 
-    const response = await fetch("/api/portfolio/public-markets/import", {
+    const response = await fetch("/api/portfolio/import", {
       method: "POST",
       body: formData,
       credentials: "same-origin",
