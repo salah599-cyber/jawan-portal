@@ -1,7 +1,44 @@
 import type { ParseReportResult } from "./types";
 import { detectBroker, extractAccountNumber, extractAsOfDate } from "./detect-broker";
 import { dedupeHoldings, parsePdfTableText, parseTextLines, rowsToHoldings } from "./holdings";
+import { isUCapitalReport, parseUCapitalReport } from "./parse-ucapital";
 import { loadPdfRuntime } from "./pdf-runtime";
+
+function collectTableRows(tableResult: {
+  pages?: Array<{ tables?: unknown[][][] }>;
+} | null | undefined): unknown[][] {
+  const tableRows: unknown[][] = [];
+  for (const page of tableResult?.pages ?? []) {
+    for (const table of page.tables ?? []) {
+      for (const row of table) {
+        tableRows.push(row);
+      }
+    }
+  }
+  return tableRows;
+}
+
+async function extractPdfTables(
+  parser: InstanceType<typeof import("pdf-parse").PDFParse>,
+  pageCount: number,
+): Promise<unknown[][]> {
+  try {
+    return collectTableRows(await parser.getTable());
+  } catch {
+    // Some U-Capital pages crash pdf-parse's geometry Table.toData(). Isolate
+    // per page so one bad page does not discard the rest of the statement.
+  }
+
+  const tableRows: unknown[][] = [];
+  for (let page = 1; page <= pageCount; page += 1) {
+    try {
+      tableRows.push(...collectTableRows(await parser.getTable({ partial: [page] })));
+    } catch {
+      // Skip the failing page; text-line fallback still covers missing rows.
+    }
+  }
+  return tableRows;
+}
 
 async function extractPdfContent(buffer: Buffer): Promise<{ text: string; tableRows: unknown[][] }> {
   const { PDFParse, CanvasFactory } = await loadPdfRuntime();
@@ -9,22 +46,11 @@ async function extractPdfContent(buffer: Buffer): Promise<{ text: string; tableR
 
   try {
     const textResult = await parser.getText();
-    let tableRows: unknown[][] = [];
-
-    try {
-      const tableResult = await parser.getTable();
-      if (tableResult?.pages) {
-        for (const page of tableResult.pages) {
-          for (const table of page.tables ?? []) {
-            for (const row of table) {
-              tableRows.push(row);
-            }
-          }
-        }
-      }
-    } catch {
-      tableRows = [];
-    }
+    const pageCount =
+      typeof textResult.total === "number" && textResult.total > 0
+        ? textResult.total
+        : Math.max(1, textResult.pages?.length ?? 1);
+    const tableRows = await extractPdfTables(parser, pageCount);
 
     return { text: textResult.text ?? "", tableRows };
   } finally {
@@ -62,13 +88,20 @@ export async function parsePdfReport(buffer: Buffer, fileName: string): Promise<
     };
   }
 
+  if (isUCapitalReport(fileName, text)) {
+    return parseUCapitalReport(text, tableRows, fileName);
+  }
+
   const broker = detectBroker(fileName, text);
   const accountNumber = extractAccountNumber(text);
   const asOfDate = extractAsOfDate(text);
 
   const tableHoldings = tableRows.length > 0 ? rowsToHoldings(tableRows) : [];
   const textHoldings = dedupeHoldings([...parseTextLines(text), ...parsePdfTableText(text)]);
-  const holdings = dedupeHoldings([...tableHoldings, ...textHoldings]);
+  // Prefer structured table rows; only fall back to text heuristics when tables
+  // yield nothing. Merging both previously let noisy PDF text overwrite good values.
+  const holdings =
+    tableHoldings.length > 0 ? tableHoldings : textHoldings;
 
   if (holdings.length === 0) {
     warnings.push("No MSX holdings were detected in this PDF. The report format may not be supported yet.");

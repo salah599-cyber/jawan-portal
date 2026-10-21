@@ -19,13 +19,15 @@ export const BROKER_SIGNATURES: Array<{ broker: string; patterns: RegExp[] }> = 
   { broker: "National Bank of Oman", patterns: [/national\s*bank\s*of\s*oman/i, /\bnbo\s*securities/i] },
   { broker: "Ahli Bank", patterns: [/ahli\s*bank/i, /\bahlibank/i] },
   { broker: "Muscat Capital", patterns: [/muscat\s*capital/i] },
+  { broker: "U Capital", patterns: [/u[\s\-]?capital/i, /\bubhar\s*capital/i] },
   { broker: "Ominvest", patterns: [/\bominvest\b/i] },
   { broker: "United Securities", patterns: [/united\s*securities/i] },
   { broker: "Gulf Securities", patterns: [/gulf\s*securities/i] },
   { broker: "Bank Dhofar", patterns: [/bank\s*dhofar/i, /\bdhofar\s*securities/i] },
   { broker: "MCD", patterns: [/muscat\s*clearing/i, /\bmcd\b/i, /muscat\s*depository/i] },
   { broker: "Sohar International", patterns: [/sohar\s*international/i] },
-  { broker: "Sultan Securities", patterns: [/sultan\s*securities/i, /\bsultan\b/i] },
+  // Avoid bare "sultan" — client names like "Murtadha Ahmed Sultan" false-match.
+  { broker: "Sultan Securities", patterns: [/sultan\s*securities/i] },
 ];
 
 export const MSX_PORTFOLIO_ASSET_NAME = "MSX Portfolio";
