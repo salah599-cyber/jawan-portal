@@ -24,20 +24,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { familyExpiryVisualState } from "@/lib/family/helpers";
 import { cn } from "@/lib/utils";
-
-const EXPIRING_SOON_DAYS = 30;
-
-function expiryState(expiryDate: string | null): "expired" | "expiring" | null {
-  if (!expiryDate) return null;
-  const date = new Date(expiryDate);
-  const now = new Date();
-  if (date.getTime() < now.getTime()) return "expired";
-  const soon = new Date(now);
-  soon.setDate(soon.getDate() + EXPIRING_SOON_DAYS);
-  if (date.getTime() <= soon.getTime()) return "expiring";
-  return null;
-}
 
 type LinkOptions = Awaited<ReturnType<typeof import("@/lib/actions/family-members").getFamilyLinkOptions>>;
 
@@ -174,8 +162,10 @@ export function FamilyMemberHub({
               <p className="text-xs text-muted-foreground">ID Expiry</p>
               <p
                 className={cn(
-                  expiryState(member.idExpiryDate) === "expired" && "font-medium text-destructive",
-                  expiryState(member.idExpiryDate) === "expiring" && "font-medium text-amber-600",
+                  familyExpiryVisualState(member.idExpiryDate, { idType: member.idType }) === "expired" &&
+                    "font-medium text-destructive",
+                  familyExpiryVisualState(member.idExpiryDate, { idType: member.idType }) === "expiring" &&
+                    "font-medium text-amber-600",
                 )}
               >
                 {member.idExpiryDate ? formatDate(member.idExpiryDate) : "—"}

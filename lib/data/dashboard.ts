@@ -27,7 +27,11 @@ import { ensureInsuranceSchema } from "@/lib/db/ensure-insurance-schema";
 import { ensureFamilySchema } from "@/lib/db/ensure-family-schema";
 import { ensureContactsSchema } from "@/lib/db/ensure-contacts-schema";
 import { isExpiringWithinDays, resolvePolicyStatus } from "@/lib/insurance/helpers";
-import { isExpiringWithinDays as isFamilyIdExpiring } from "@/lib/family/helpers";
+import {
+  familyExpiryReminderCalendarDate,
+  isInFamilyExpiryReminderWindow,
+  isPassportIdType,
+} from "@/lib/family/helpers";
 import { isFollowUpDueWithinDays } from "@/lib/contacts/helpers";
 import {
   countActivePeCompanies,
@@ -743,13 +747,18 @@ export async function getDashboardSummary(
         select: {
           id: true,
           fullName: true,
+          idType: true,
           idExpiryDate: true,
           kycStatus: true,
           isBeneficiary: true,
         },
       });
 
-      const kycExpiring = members.filter((m) => isFamilyIdExpiring(m.idExpiryDate, 30));
+      const kycExpiring = members.filter(
+        (m) =>
+          m.idExpiryDate &&
+          isInFamilyExpiryReminderWindow(m.idExpiryDate, { idType: m.idType }),
+      );
 
       moduleSummaries.push({
         module: "FAMILY_MEMBERS",
@@ -757,17 +766,18 @@ export async function getDashboardSummary(
         href: "/family/members",
         count: members.length,
         detail: kycExpiring.length
-          ? `${kycExpiring.length} ID expiring within 30 days`
+          ? `${kycExpiring.length} ID renewal reminder${kycExpiring.length === 1 ? "" : "s"} active`
           : undefined,
       });
 
       for (const member of kycExpiring) {
         if (!member.idExpiryDate) continue;
+        const passport = isPassportIdType(member.idType);
         pushReminder({
           id: `family-kyc-${member.id}`,
           kind: "document",
           title: member.fullName,
-          subtitle: "Family member ID expiry",
+          subtitle: passport ? "Passport renewal reminder" : "Family member ID expiry",
           date: member.idExpiryDate,
           href: `/family/members/${member.id}`,
           severity: member.idExpiryDate < new Date() ? "danger" : "warning",

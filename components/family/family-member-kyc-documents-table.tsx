@@ -7,24 +7,12 @@ import { FileActionsWithAccess } from "@/components/platform/file-actions-with-a
 import { FAMILY_MEMBER_DOCUMENT_TYPE_LABELS } from "@/lib/labels";
 import { formatDate } from "@/lib/format";
 import type { SerializedFamilyMember } from "@/lib/family/serialize";
+import { familyExpiryVisualState } from "@/lib/family/helpers";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-const EXPIRING_SOON_DAYS = 30;
-
 const IDENTITY_DOCUMENT_TYPES = new Set(["PASSPORT", "NATIONAL_ID", "RESIDENCE"]);
-
-function expiryState(expiryDate: string | null): "expired" | "expiring" | null {
-  if (!expiryDate) return null;
-  const date = new Date(expiryDate);
-  const now = new Date();
-  if (date.getTime() < now.getTime()) return "expired";
-  const soon = new Date(now);
-  soon.setDate(soon.getDate() + EXPIRING_SOON_DAYS);
-  if (date.getTime() <= soon.getTime()) return "expiring";
-  return null;
-}
 
 type FamilyDocument = SerializedFamilyMember["documents"][number];
 
@@ -109,8 +97,10 @@ function DocumentRow({
       <TableCell className="font-medium">{doc.fileName}</TableCell>
       <TableCell
         className={cn(
-          expiryState(doc.expiryDate) === "expired" && "font-medium text-destructive",
-          expiryState(doc.expiryDate) === "expiring" && "font-medium text-amber-600",
+          familyExpiryVisualState(doc.expiryDate, { documentType: doc.documentType }) === "expired" &&
+            "font-medium text-destructive",
+          familyExpiryVisualState(doc.expiryDate, { documentType: doc.documentType }) === "expiring" &&
+            "font-medium text-amber-600",
         )}
       >
         {doc.expiryDate ? formatDate(doc.expiryDate) : "—"}
