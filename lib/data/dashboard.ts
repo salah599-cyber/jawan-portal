@@ -778,7 +778,7 @@ export async function getDashboardSummary(
           kind: "document",
           title: member.fullName,
           subtitle: passport ? "Passport renewal reminder" : "Family member ID expiry",
-          date: member.idExpiryDate,
+          date: familyExpiryReminderCalendarDate(member.idExpiryDate, { idType: member.idType }),
           href: `/family/members/${member.id}`,
           severity: member.idExpiryDate < new Date() ? "danger" : "warning",
         });
