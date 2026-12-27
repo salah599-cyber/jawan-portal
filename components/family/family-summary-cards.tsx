@@ -1,6 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { FamilyMemberListRow } from "@/lib/actions/family-members";
-import { isExpiringWithinDays } from "@/lib/family/helpers";
+import { isInFamilyExpiryReminderWindow } from "@/lib/family/helpers";
 
 function SummaryMetric({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
@@ -19,7 +19,9 @@ function SummaryMetric({ label, value, detail }: { label: string; value: string;
 export function FamilySummaryCards({ members }: { members: FamilyMemberListRow[] }) {
   const beneficiaries = members.filter((m) => m.isBeneficiary);
   const kycComplete = members.filter((m) => m.effectiveKycStatus === "COMPLETE");
-  const kycExpiring = members.filter((m) => isExpiringWithinDays(m.idExpiryDate, 30));
+  const kycExpiring = members.filter((m) =>
+    m.idExpiryDate ? isInFamilyExpiryReminderWindow(m.idExpiryDate, { idType: m.idType }) : false,
+  );
   const deceased = members.filter((m) => m.deceased);
 
   return (
@@ -29,7 +31,7 @@ export function FamilySummaryCards({ members }: { members: FamilyMemberListRow[]
       <SummaryMetric
         label="KYC Complete"
         value={kycComplete.length.toString()}
-        detail={`${kycExpiring.length} ID expiring within 30 days`}
+        detail={`${kycExpiring.length} ID renewal reminder${kycExpiring.length === 1 ? "" : "s"} active`}
       />
       <SummaryMetric label="Deceased" value={deceased.length.toString()} detail="Recorded on register" />
     </div>

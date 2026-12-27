@@ -1,4 +1,91 @@
 import type { FamilyKycStatus } from "@/lib/generated/prisma/client";
+import type { FamilyMemberDocumentType, FamilyMemberIdType } from "@/lib/generated/prisma/client";
+
+/** Non-passport family IDs use a 30-day reminder window before expiry. */
+export const DEFAULT_FAMILY_ID_REMINDER_DAYS = 30;
+
+/** Passport renewal reminders start this many months before the expiry date. */
+export const PASSPORT_REMINDER_MONTHS_BEFORE_EXPIRY = 6;
+
+export function isPassportIdType(idType: FamilyMemberIdType | string | null | undefined): boolean {
+  return idType === "PASSPORT";
+}
+
+export function isPassportDocumentType(
+  documentType: FamilyMemberDocumentType | string | null | undefined,
+): boolean {
+  return documentType === "PASSPORT";
+}
+
+function addMonths(date: Date, months: number): Date {
+  const result = new Date(date);
+  const day = result.getDate();
+  result.setDate(1);
+  result.setMonth(result.getMonth() + months);
+  const lastDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
+  result.setDate(Math.min(day, lastDay));
+  return result;
+}
+
+export function passportReminderDate(expiryDate: Date): Date {
+  return startOfDay(addMonths(expiryDate, -PASSPORT_REMINDER_MONTHS_BEFORE_EXPIRY));
+}
+
+export function isInFamilyExpiryReminderWindow(
+  expiryDate: Date | null | undefined,
+  options: {
+    idType?: FamilyMemberIdType | string | null;
+    documentType?: FamilyMemberDocumentType | string | null;
+    now?: Date;
+  } = {},
+): boolean {
+  if (!expiryDate) return false;
+  const now = startOfDay(options.now ?? new Date());
+  if (startOfDay(expiryDate) < now) return true;
+
+  const isPassport =
+    isPassportIdType(options.idType) || isPassportDocumentType(options.documentType);
+  if (isPassport) {
+    return now >= passportReminderDate(expiryDate);
+  }
+
+  const limit = new Date(now);
+  limit.setDate(limit.getDate() + DEFAULT_FAMILY_ID_REMINDER_DAYS);
+  const expiry = startOfDay(expiryDate);
+  return expiry >= now && expiry <= limit;
+}
+
+export function familyExpiryReminderCalendarDate(
+  expiryDate: Date,
+  options: { idType?: FamilyMemberIdType | string | null; documentType?: FamilyMemberDocumentType | string | null } = {},
+): Date {
+  const isPassport =
+    isPassportIdType(options.idType) || isPassportDocumentType(options.documentType);
+  if (isPassport) {
+    return passportReminderDate(expiryDate);
+  }
+  return expiryDate;
+}
+
+/** Latest expiry date to load when searching for family reminder candidates. */
+export function familyExpiryReminderQueryHorizon(now = new Date()): Date {
+  return addMonths(startOfDay(now), PASSPORT_REMINDER_MONTHS_BEFORE_EXPIRY + 1);
+}
+
+export function familyExpiryVisualState(
+  expiryDate: string | Date | null | undefined,
+  options: {
+    idType?: FamilyMemberIdType | string | null;
+    documentType?: FamilyMemberDocumentType | string | null;
+  } = {},
+): "expired" | "expiring" | null {
+  if (!expiryDate) return null;
+  const date = typeof expiryDate === "string" ? new Date(expiryDate) : expiryDate;
+  if (Number.isNaN(date.getTime())) return null;
+  if (isExpired(date)) return "expired";
+  if (isInFamilyExpiryReminderWindow(date, options)) return "expiring";
+  return null;
+}
 
 export function parseDecimal(value: string | null | undefined): number | null {
   if (value == null || value.trim() === "") return null;

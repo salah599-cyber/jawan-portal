@@ -5,9 +5,15 @@ import type { CalendarItem } from "@/lib/calendar/types";
 import { canAccess } from "@/lib/permissions/access";
 import { familyMemberFilter } from "@/lib/permissions/scoped-queries";
 import type { UserContext } from "@/lib/permissions/types";
-import { addDays } from "@/lib/calendar/status";
+import { formatDate } from "@/lib/format";
 import { FAMILY_MEMBERS_PATH } from "@/lib/family/constants";
-import { isExpiringWithinDays } from "@/lib/family/helpers";
+import {
+  familyExpiryReminderCalendarDate,
+  familyExpiryReminderQueryHorizon,
+  isInFamilyExpiryReminderWindow,
+  isPassportDocumentType,
+  isPassportIdType,
+} from "@/lib/family/helpers";
 
 export async function getFamilyKycCalendarItems(ctx: UserContext): Promise<CalendarItem[]> {
   if (!canAccess(ctx, "FAMILY_MEMBERS")) return [];
@@ -15,7 +21,7 @@ export async function getFamilyKycCalendarItems(ctx: UserContext): Promise<Calen
   await ensureFamilySchema();
 
   const now = new Date();
-  const horizon = addDays(now, 30);
+  const horizon = familyExpiryReminderQueryHorizon(now);
 
   const members = await db.familyMember.findMany({
     where: {
@@ -35,11 +41,12 @@ export async function getFamilyKycCalendarItems(ctx: UserContext): Promise<Calen
     select: {
       id: true,
       fullName: true,
+      idType: true,
       idExpiryDate: true,
       documents: {
         where: { expiryDate: { not: null, lte: horizon } },
         select: { id: true, documentType: true, expiryDate: true },
-        take: 3,
+        take: 10,
       },
     },
     take: 50,
@@ -49,30 +56,52 @@ export async function getFamilyKycCalendarItems(ctx: UserContext): Promise<Calen
   const items: CalendarItem[] = [];
 
   for (const member of members) {
-    if (member.idExpiryDate && member.idExpiryDate <= horizon) {
+    if (
+      member.idExpiryDate &&
+      isInFamilyExpiryReminderWindow(member.idExpiryDate, { idType: member.idType, now })
+    ) {
+      const passport = isPassportIdType(member.idType);
       items.push(
         buildSystemItem({
           id: `system:family-kyc-id:${member.id}`,
           kind: "FAMILY_KYC_EXPIRY",
           module: "FAMILY_MEMBERS",
           title: member.fullName,
-          subtitle: "ID document expiry",
-          date: member.idExpiryDate,
+          subtitle: passport
+            ? `Passport renewal reminder · expires ${formatDate(member.idExpiryDate)}`
+            : "ID document expiry",
+          date: familyExpiryReminderCalendarDate(member.idExpiryDate, { idType: member.idType }),
           href: `${FAMILY_MEMBERS_PATH}/${member.id}`,
         }),
       );
     }
 
     for (const doc of member.documents) {
-      if (!doc.expiryDate || doc.expiryDate > horizon) continue;
+      if (
+        !doc.expiryDate ||
+        !isInFamilyExpiryReminderWindow(doc.expiryDate, { documentType: doc.documentType, now })
+      ) {
+        continue;
+      }
+
+      const passport = isPassportDocumentType(doc.documentType);
+      const idHandled =
+        passport &&
+        member.idExpiryDate &&
+        member.idExpiryDate.getTime() === doc.expiryDate.getTime() &&
+        isPassportIdType(member.idType);
+      if (idHandled) continue;
+
       items.push(
         buildSystemItem({
           id: `system:family-kyc-doc:${doc.id}`,
           kind: "FAMILY_KYC_EXPIRY",
           module: "FAMILY_MEMBERS",
           title: member.fullName,
-          subtitle: `KYC document expiry · ${doc.documentType}`,
-          date: doc.expiryDate,
+          subtitle: passport
+            ? `Passport renewal reminder · expires ${formatDate(doc.expiryDate)}`
+            : `KYC document expiry · ${doc.documentType}`,
+          date: familyExpiryReminderCalendarDate(doc.expiryDate, { documentType: doc.documentType }),
           href: `${FAMILY_MEMBERS_PATH}/${member.id}`,
         }),
       );

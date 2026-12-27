@@ -94,6 +94,7 @@ export type FamilyMemberListRow = {
   isBeneficiary: boolean;
   deceased: boolean;
   idExpiryDate: Date | null;
+  idType: string | null;
   stakeCount: number;
   designationCount: number;
   documentCount: number;
@@ -249,6 +250,7 @@ export async function listFamilyMembers(filters?: {
       isBeneficiary: member.isBeneficiary,
       deceased: member.deceased,
       idExpiryDate: member.idExpiryDate,
+      idType: member.idType,
       stakeCount: member.ownershipStakes.length,
       designationCount: member.beneficiaryDesignations.length,
       documentCount: member.documents.length,
